@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 *)",
+      "Bash(npm run *)",
+      "Bash(curl -s http://localhost:3333)",
+      "Bash(npm install *)",
+      "Bash(node *)",
+      "Bash(npx vite *)",
+      "Bash(xargs kill *)",
+      "Bash(node_modules/.bin/vite build *)",
+      "WebFetch(domain:21st.dev)",
+      "WebSearch",
+      "WebFetch(domain:cdn.21st.dev)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git init *)",
+      "Bash(git config *)"
+    ]
+  }
+}
