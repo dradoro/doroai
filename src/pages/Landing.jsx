@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { Target, FileText, Users, Zap } from 'lucide-react'
 import { BRAND, Icons } from '../brand'
 import Navbar from '../components/Navbar'
 import { TextCursorProximity } from '../components/ui/text-cursor-proximity'
 import Aurora from '../components/ui/aurora'
+import Footer from '../components/ui/footer'
 
 // ─── HELPERS ───
 function AnimatedNumber({ target, suffix = "", duration = 1500 }) {
@@ -103,7 +105,6 @@ function FAQItem({ q, a }) {
 
 // ─── PAGE ───
 export default function Landing() {
-  const [billingAnnual, setBillingAnnual] = useState(true)
   const [activeTab, setActiveTab] = useState(0)
   const heroRef = useRef(null)
 
@@ -129,17 +130,26 @@ export default function Landing() {
     { icon: <Icons.Briefcase />, title: "Ressources Humaines", desc: "Détectez les CV et lettres de motivation générés par IA. Évaluez les compétences réelles.", tags: ["Recrutement", "Vérification", "Marque employeur"] },
   ]
 
-  const plans = billingAnnual
-    ? [
-        { name: "Gratuit",  price: "0",       period: " FCFA/mois", sub: "Gratuit pour toujours", popular: false, features: ["5 analyses / jour", "Détection basique", "Résultats en 3s", "Interface web"] },
-        { name: "Pro",      price: "13 900",  period: " FCFA/mois", sub: "facturé 166 800 FCFA/an (-21%)", popular: true,  features: ["Analyses illimitées", "Détection avancée GPT / Claude / Gemini", "Accès API REST", "Analyse PDF & Word", "Historique complet"] },
-        { name: "Agence",   price: "47 900",  period: " FCFA/mois", sub: "facturé 574 800 FCFA/an (-20%)", popular: false, features: ["Multi-utilisateurs", "Rapports détaillés & exports", "Support prioritaire 24/7", "White-label", "Intégration SSO"] },
-      ]
-    : [
-        { name: "Gratuit",  price: "0",       period: " FCFA/mois", sub: "", popular: false, features: ["5 analyses / jour", "Détection basique", "Résultats en 3s", "Interface web"] },
-        { name: "Pro",      price: "17 900",  period: " FCFA/mois", sub: "", popular: true,  features: ["Analyses illimitées", "Détection avancée GPT / Claude / Gemini", "Accès API REST", "Analyse PDF & Word", "Historique complet"] },
-        { name: "Agence",   price: "59 900",  period: " FCFA/mois", sub: "", popular: false, features: ["Multi-utilisateurs", "Rapports détaillés & exports", "Support prioritaire 24/7", "White-label", "Intégration SSO"] },
-      ]
+  const plans = [
+    {
+      name: "Pack Découverte", credits: "1 200 crédits", price: "3 000", period: " FCFA/mois",
+      badge: "-30% sur l'abonnement annuel", cta: "Commencer maintenant", popular: false,
+      features: ["Détection IA", "Détection Plagiat", "Scrapping d'url", "Accès API", "Analyse IA dans des documents", "Recharge de crédits"],
+      limits: ["Mots min : 100", "Mots max : 3 500", "Projets : Illimité"],
+    },
+    {
+      name: "Pack Essentiel", credits: "4 620 crédits", price: "11 000", period: " FCFA/mois",
+      badge: "-30% sur l'abonnement annuel", cta: "Passer au Pro", popular: true,
+      features: ["Détection IA", "Détection Plagiat", "Scrapping d'url", "Accès API", "Analyse IA dans des documents", "Recharge de crédits"],
+      limits: ["Mots min : 100", "Mots max : 3 500", "Projets : Illimité"],
+    },
+    {
+      name: "Pack Avancé", credits: "8 040 crédits", price: "20 000", period: " FCFA/mois",
+      badge: "-30% sur l'abonnement annuel", cta: "Contacter l'équipe", popular: false,
+      features: ["Détection IA", "Détection Plagiat", "Scrapping d'url", "Accès API", "Analyse IA dans des documents", "Recharge de crédits"],
+      limits: ["Mots min : 100", "Mots max : 3 500", "Projets : Illimité"],
+    },
+  ]
 
   const faqs = [
     { q: "Y a-t-il une version d'essai gratuite ?", a: "Pas de version gratuite en raison des coûts serveur, mais notre pack Découverte à 5 900 FCFA/mois vous permet de tester l'outil en profondeur." },
@@ -317,13 +327,13 @@ export default function Landing() {
             <div style={{ marginTop: 80, paddingTop: 48, borderTop: `1px solid ${BRAND.border}` }}>
               <div className="stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 32, maxWidth: 900 }}>
                 {[
-                  { n: 98, suffix: ".7%", label: "Précision" },
-                  { n: 2, suffix: "M+", label: "Textes analysés" },
-                  { n: 15, suffix: "K+", label: "Utilisateurs" },
-                  { n: 3, suffix: "s", label: "Temps moyen" },
+                  { n: 98, suffix: ".7%", label: "Précision", icon: <Target size={20} color="#00E5A0" /> },
+                  { n: 2, suffix: "M+", label: "Textes analysés", icon: <FileText size={20} color="#00E5A0" /> },
+                  { n: 15, suffix: "K+", label: "Utilisateurs", icon: <Users size={20} color="#00E5A0" /> },
+                  { n: 3, suffix: "s", label: "Temps moyen", icon: <Zap size={20} color="#00E5A0" /> },
                 ].map((s, i) => (
                   <div key={i} style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                    <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(0,229,160,0.06)", border: `1px solid rgba(0,229,160,0.15)`, flexShrink: 0 }} />
+                    <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(0,229,160,0.06)", border: `1px solid rgba(0,229,160,0.15)`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>{s.icon}</div>
                     <div>
                       <div className="stat-number" style={{ fontSize: "1.8rem" }}><AnimatedNumber target={s.n} suffix={s.suffix} /></div>
                       <div style={{ color: BRAND.textMuted, fontSize: "0.8rem" }}>{s.label}</div>
@@ -440,30 +450,20 @@ export default function Landing() {
             <p style={{ color: BRAND.accent, fontWeight: 600, fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: 2, marginBottom: 12 }}>Tarifs</p>
             <h2 style={{ fontSize: "2.5rem", fontWeight: 700 }}>Choisissez votre forfait</h2>
           </div></Reveal>
-          <Reveal delay={0.1}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 16, marginBottom: 48 }}>
-              <span style={{ color: !billingAnnual ? BRAND.text : BRAND.textMuted, fontWeight: 500, fontSize: "0.95rem" }}>Mensuel</span>
-              <div className={`toggle-track ${billingAnnual ? "active" : ""}`} onClick={() => setBillingAnnual(!billingAnnual)}>
-                <div className="toggle-thumb" />
-              </div>
-              <span style={{ color: billingAnnual ? BRAND.text : BRAND.textMuted, fontWeight: 500, fontSize: "0.95rem" }}>
-                Annuel <span style={{ color: BRAND.accent, fontWeight: 700, fontSize: "0.82rem" }}>-20%</span>
-              </span>
-            </div>
-          </Reveal>
           <div className="pricing-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 24 }}>
             {plans.map((plan, i) => (
               <Reveal key={i} delay={i * 0.1}>
                 <div className={`pricing-card ${plan.popular ? "popular" : ""}`}>
                   {plan.popular && <div style={{ position: "absolute", top: -12, left: "50%", transform: "translateX(-50%)", padding: "4px 20px", borderRadius: 50, background: BRAND.gradient, color: BRAND.bg, fontSize: "0.75rem", fontWeight: 700 }}>Le plus populaire</div>}
-                  <h3 style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: 4 }}>{plan.name}</h3>
-                  <div style={{ marginBottom: 8, marginTop: 16 }}>
+                  <h3 style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: 6 }}>{plan.name}</h3>
+                  <div style={{ display: "inline-block", padding: "3px 10px", borderRadius: 50, background: "rgba(0,229,160,0.1)", border: "1px solid rgba(0,229,160,0.2)", color: BRAND.accent, fontSize: "0.75rem", fontWeight: 600, marginBottom: 4 }}>{plan.credits}</div>
+                  <div style={{ marginBottom: 4, marginTop: 12 }}>
                     <span style={{ fontSize: "2.2rem", fontWeight: 700, fontFamily: "'Space Mono', monospace" }}>{plan.price}</span>
                     <span style={{ color: BRAND.textMuted, fontSize: "0.8rem" }}>{plan.period}</span>
                   </div>
-                  {plan.sub && <p style={{ color: BRAND.textMuted, fontSize: "0.8rem", marginBottom: 8 }}>{plan.sub}</p>}
-                  <Link to="/detect" className="btn-primary" style={{ display: "block", width: "100%", textAlign: "center", marginTop: 20, marginBottom: 24 }}>
-                    {plan.name === "Gratuit" ? "Commencer gratuitement" : plan.name === "Pro" ? "Passer au Pro" : "Contacter l'équipe"}
+                  <div style={{ display: "inline-block", padding: "3px 10px", borderRadius: 50, background: "rgba(250,204,21,0.08)", border: "1px solid rgba(250,204,21,0.2)", color: "#FBBF24", fontSize: "0.72rem", fontWeight: 600, marginBottom: 4 }}>{plan.badge}</div>
+                  <Link to="/detect" className="btn-primary" style={{ display: "block", width: "100%", textAlign: "center", marginTop: 16, marginBottom: 24 }}>
+                    {plan.cta}
                   </Link>
                   <div style={{ borderTop: `1px solid ${BRAND.border}`, paddingTop: 20 }}>
                     {plan.features.map((feat, j) => (
@@ -471,6 +471,13 @@ export default function Landing() {
                         <span style={{ color: BRAND.accent }}><Icons.Check /></span>{feat}
                       </div>
                     ))}
+                    <div style={{ marginTop: 16, paddingTop: 16, borderTop: `1px solid ${BRAND.border}` }}>
+                      {plan.limits.map((lim, j) => (
+                        <div key={j} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, color: BRAND.textMuted, fontSize: "0.8rem" }}>
+                          <span style={{ color: "#475569", fontSize: "0.6rem" }}>●</span>{lim}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </Reveal>
@@ -504,20 +511,7 @@ export default function Landing() {
       </section>
 
       {/* ═══ FOOTER ═══ */}
-      <footer style={{ borderTop: `1px solid ${BRAND.border}`, padding: "48px 0" }}>
-        <div className="container" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 24 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 32, height: 32, borderRadius: 8, background: BRAND.gradient, display: "flex", alignItems: "center", justifyContent: "center" }}><Icons.Eye /></div>
-            <span style={{ fontWeight: 700, fontFamily: "'Space Mono', monospace" }}>doroai</span>
-          </div>
-          <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-            {["Mentions légales", "CGV", "Blog", "Contact"].map((l) => (
-              <a key={l} href="#" className="nav-link" style={{ fontSize: "0.85rem" }}>{l}</a>
-            ))}
-          </div>
-          <p style={{ color: BRAND.textMuted, fontSize: "0.8rem" }}>© 2026 doroai</p>
-        </div>
-      </footer>
+      <Footer />
     </>
   )
 }

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 // ─── WebGL shaders ────────────────────────────────────────────────────────────
 
@@ -201,8 +203,40 @@ export function LoginForm() {
   const [email, setEmail]       = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw]     = useState(false);
+  const [mode, setMode]         = useState<"login" | "signup">("login");
+  const [loading, setLoading]   = useState(false);
+  const [error, setError]       = useState<string | null>(null);
+  const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => e.preventDefault();
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      if (mode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        navigate("/dashboard");
+      } else {
+        const { error } = await supabase.auth.signUp({ email, password });
+        if (error) throw error;
+        setError("Vérifiez votre email pour confirmer votre inscription.");
+      }
+    } catch (err: any) {
+      setError(err.message ?? "Une erreur est survenue.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setError(null);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/dashboard` },
+    });
+    if (error) setError(error.message);
+  };
 
   return (
     <div
@@ -236,9 +270,25 @@ export function LoginForm() {
 
       {/* ── Heading ── */}
       <div className="text-center">
-        <h2 className="text-[1.75rem] font-bold text-white tracking-tight leading-tight">Bon retour</h2>
-        <p className="mt-1.5 text-sm" style={{ color: "#64748B" }}>Connectez-vous pour continuer</p>
+        <h2 className="text-[1.75rem] font-bold text-white tracking-tight leading-tight">
+          {mode === "login" ? "Bon retour" : "Créer un compte"}
+        </h2>
+        <p className="mt-1.5 text-sm" style={{ color: "#64748B" }}>
+          {mode === "login" ? "Connectez-vous pour continuer" : "Rejoignez doroai gratuitement"}
+        </p>
       </div>
+
+      {/* ── Error / info banner ── */}
+      {error && (
+        <div style={{
+          padding: "10px 14px", borderRadius: 10, fontSize: "0.82rem",
+          background: error.includes("Vérifiez") ? "rgba(0,229,160,0.08)" : "rgba(239,68,68,0.08)",
+          border: `1px solid ${error.includes("Vérifiez") ? "rgba(0,229,160,0.25)" : "rgba(239,68,68,0.25)"}`,
+          color: error.includes("Vérifiez") ? "#00E5A0" : "#F87171",
+        }}>
+          {error}
+        </div>
+      )}
 
       {/* ── Form ── */}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -293,18 +343,20 @@ export function LoginForm() {
         {/* Submit */}
         <button
           type="submit"
+          disabled={loading}
           className="group relative w-full flex items-center justify-center gap-2 font-semibold text-sm rounded-xl transition-all duration-200 overflow-hidden"
           style={{
             height: 48,
-            background: "linear-gradient(135deg,#00E5A0 0%,#00B4D8 100%)",
+            background: loading ? "rgba(0,229,160,0.5)" : "linear-gradient(135deg,#00E5A0 0%,#00B4D8 100%)",
             color: "#0A0E17",
             boxShadow: "0 4px 20px rgba(0,229,160,0.3)",
+            cursor: loading ? "not-allowed" : "pointer",
           }}
-          onMouseEnter={e => (e.currentTarget.style.boxShadow = "0 8px 30px rgba(0,229,160,0.45)")}
+          onMouseEnter={e => { if (!loading) e.currentTarget.style.boxShadow = "0 8px 30px rgba(0,229,160,0.45)"; }}
           onMouseLeave={e => (e.currentTarget.style.boxShadow = "0 4px 20px rgba(0,229,160,0.3)")}
         >
-          Se connecter
-          <ArrowRight size={16} className="transform group-hover:translate-x-0.5 transition-transform duration-200" />
+          {loading ? "Chargement…" : mode === "login" ? "Se connecter" : "S'inscrire"}
+          {!loading && <ArrowRight size={16} className="transform group-hover:translate-x-0.5 transition-transform duration-200" />}
         </button>
 
         {/* Divider */}
@@ -319,12 +371,14 @@ export function LoginForm() {
         {/* Google */}
         <button
           type="button"
+          onClick={handleGoogle}
           className="w-full flex items-center justify-center gap-3 font-medium text-sm rounded-xl transition-all duration-200"
           style={{
             height: 48,
             background: "rgba(255,255,255,0.04)",
             border: "1px solid rgba(255,255,255,0.09)",
             color: "#CBD5E1",
+            cursor: "pointer",
           }}
           onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.08)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.16)"; }}
           onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.04)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.09)"; }}
@@ -341,16 +395,17 @@ export function LoginForm() {
 
       {/* ── Footer ── */}
       <p className="text-center text-xs" style={{ color: "#475569" }}>
-        Pas encore de compte ?{" "}
-        <a
-          href="#"
+        {mode === "login" ? "Pas encore de compte ?" : "Déjà un compte ?"}{" "}
+        <button
+          type="button"
+          onClick={() => { setMode(m => m === "login" ? "signup" : "login"); setError(null); }}
           className="font-semibold transition-colors"
-          style={{ color: "#00E5A0" }}
+          style={{ color: "#00E5A0", background: "none", border: "none", cursor: "pointer", padding: 0 }}
           onMouseEnter={e => (e.currentTarget.style.color = "#00B4D8")}
           onMouseLeave={e => (e.currentTarget.style.color = "#00E5A0")}
         >
-          S'inscrire
-        </a>
+          {mode === "login" ? "S'inscrire" : "Se connecter"}
+        </button>
       </p>
     </div>
   );

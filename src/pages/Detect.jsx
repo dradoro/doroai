@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { BRAND, Icons } from '../brand'
 import Navbar from '../components/Navbar'
 import { jsPDF } from 'jspdf'
+import { extractTextFromFile } from '../utils/extractText'
+import { detectAI } from '../utils/detectAI'
 
 // ─── PDF REPORT GENERATOR ───
 function generatePDFReport(result, text, wordCount) {
@@ -25,8 +27,8 @@ function generatePDFReport(result, text, wordCount) {
     border: [30, 41, 59],
   }
 
-  const scoreColor = result.score > 70 ? colors.red : result.score > 40 ? colors.yellow : colors.green
-  const verdict = result.score > 70 ? "Fortement IA" : result.score > 40 ? "Mixte / Suspect" : "Probablement humain"
+  const scoreColor = result.score > 60 ? colors.red : result.score > 35 ? colors.yellow : colors.green
+  const verdict = result.score > 60 ? "Fortement IA" : result.score > 35 ? "Mixte / Suspect" : "Probablement humain"
   const now = new Date()
   const dateStr = now.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   const reportId = `DOR-${Date.now().toString(36).toUpperCase()}`
@@ -150,7 +152,7 @@ function generatePDFReport(result, text, wordCount) {
     y += 8
 
     result.paragraphs.forEach((p, i) => {
-      const pColor = p.score > 70 ? colors.red : p.score > 40 ? colors.yellow : colors.green
+      const pColor = p.score > 60 ? colors.red : p.score > 35 ? colors.yellow : colors.green
       const pText = (p.text || '').slice(0, 120) + (p.text?.length > 120 ? '...' : '')
       const pLines = doc.splitTextToSize(pText, contentW - 30)
       const blockH = Math.max(24, 12 + pLines.length * 4.5 + (p.reason ? 8 : 0))
@@ -259,8 +261,8 @@ function ScoreGauge({ score }) {
   const radius = 80
   const circumference = 2 * Math.PI * radius
   const offset = circumference - (score / 100) * circumference
-  const color = score > 70 ? "#EF4444" : score > 40 ? "#F59E0B" : "#00E5A0"
-  const verdict = score > 70 ? "Fortement IA" : score > 40 ? "Mixte / Suspect" : "Probablement humain"
+  const color = score > 60 ? "#EF4444" : score > 35 ? "#F59E0B" : "#00E5A0"
+  const verdict = score > 60 ? "Fortement IA" : score > 35 ? "Mixte / Suspect" : "Probablement humain"
 
   return (
     <div style={{ textAlign: "center" }}>
@@ -290,7 +292,7 @@ function ParagraphBreakdown({ paragraphs }) {
       </h3>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {paragraphs.map((p, i) => {
-          const color = p.score > 70 ? "#EF4444" : p.score > 40 ? "#F59E0B" : "#00E5A0"
+          const color = p.score > 60 ? "#EF4444" : p.score > 35 ? "#F59E0B" : "#00E5A0"
           return (
             <div key={i} style={{ background: BRAND.bgCard, border: `1px solid ${BRAND.border}`, borderRadius: 12, padding: "16px 20px", borderLeft: `3px solid ${color}` }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
@@ -326,6 +328,9 @@ export default function Detect() {
   const [pdfGenerating, setPdfGenerating] = useState(false)
   const [copied, setCopied] = useState(false)
   const textareaRef = useRef(null)
+  const fileInputRef = useRef(null)
+  const [fileLoading, setFileLoading] = useState(false)
+  const [fileName, setFileName] = useState('')
 
   const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0
 
@@ -334,11 +339,10 @@ export default function Detect() {
     if (wordCount > 5000) { setError("Maximum 5000 mots par analyse."); return }
     setError(""); setLoading(true); setResult(null)
     try {
-      const res = await fetch("/api/detect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) })
-      if (!res.ok) { const errData = await res.json().catch(() => ({})); throw new Error(errData.error || "Erreur serveur. Reessayez.") }
-      const data = await res.json()
+      await new Promise(r => setTimeout(r, 800))
+      const data = detectAI(text)
       setResult(data)
-    } catch (err) { setError(err.message || "Erreur de connexion.") }
+    } catch (err) { setError(err.message || "Erreur d'analyse.") }
     finally { setLoading(false) }
   }
 
@@ -355,10 +359,26 @@ export default function Detect() {
 
   function handleCopyReport() {
     const divider = '─'.repeat(40)
-    const report = `DOROAI — Rapport d'analyse IA\n${'═'.repeat(40)}\n\nDate : ${new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}\n\nScore global : ${result.score}/100\nVerdict : ${result.score > 70 ? "Fortement IA" : result.score > 40 ? "Mixte / Suspect" : "Probablement humain"}\nConfiance : ${result.confidence || 85}%\nMots : ${result.wordCount || wordCount}\n\n${divider}\nINTERPRETATION\n${divider}\n${result.interpretation}\n\n${divider}\nDETAIL PAR PARAGRAPHE\n${divider}${result.paragraphs?.map((p, i) => `\n\n§${i + 1} — ${p.score}% IA\n${p.reason || ""}\n"${(p.text || "").slice(0, 150)}..."`).join("") || ""}\n\n${'═'.repeat(40)}\ndoroai — Detecteur d'IA Made in Senegal`
+    const report = `DOROAI — Rapport d'analyse IA\n${'═'.repeat(40)}\n\nDate : ${new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}\n\nScore global : ${result.score}/100\nVerdict : ${result.score > 60 ? "Fortement IA" : result.score > 35 ? "Mixte / Suspect" : "Probablement humain"}\nConfiance : ${result.confidence || 85}%\nMots : ${result.wordCount || wordCount}\n\n${divider}\nINTERPRETATION\n${divider}\n${result.interpretation}\n\n${divider}\nDETAIL PAR PARAGRAPHE\n${divider}${result.paragraphs?.map((p, i) => `\n\n§${i + 1} — ${p.score}% IA\n${p.reason || ""}\n"${(p.text || "").slice(0, 150)}..."`).join("") || ""}\n\n${'═'.repeat(40)}\ndoroai — Detecteur d'IA Made in Senegal`
     navigator.clipboard.writeText(report)
     setCopied(true)
     setTimeout(() => setCopied(false), 2500)
+  }
+
+  async function handleFileUpload(e) {
+    const file = e.target.files[0]
+    if (!file) return
+    setFileLoading(true)
+    setFileName(file.name)
+    setError('')
+    try {
+      const extracted = await extractTextFromFile(file)
+      setText(extracted)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setFileLoading(false)
+    }
   }
 
   function handlePasteExample() {
@@ -405,6 +425,12 @@ Moi personnellement je pense que c'est un sujet complexe. J'ai passe des annees 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12, flexWrap: "wrap", gap: 12 }}>
               <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
                 <span style={{ color: wordCount < 50 ? "#EF4444" : BRAND.accent, fontSize: "0.85rem", fontFamily: "'Space Mono', monospace", fontWeight: 600 }}>{wordCount} mot{wordCount > 1 ? "s" : ""}</span>
+                <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx" onChange={handleFileUpload} style={{ display: "none" }} />
+                <button onClick={() => fileInputRef.current?.click()} style={{ background: "none", border: `1px solid ${BRAND.border}`, borderRadius: 8, padding: "6px 14px", color: BRAND.textMuted, cursor: "pointer", fontSize: "0.8rem", fontFamily: "'DM Sans', sans-serif", transition: "all 0.2s", display: "flex", alignItems: "center", gap: 6 }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = BRAND.accent; e.currentTarget.style.color = BRAND.accent }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = BRAND.border; e.currentTarget.style.color = BRAND.textMuted }}>
+                  {fileLoading ? "Extraction..." : fileName ? `📄 ${fileName.slice(0, 20)}...` : "📎 Importer PDF / Word"}
+                </button>
                 <button onClick={handlePasteExample} style={{ background: "none", border: `1px solid ${BRAND.border}`, borderRadius: 8, padding: "6px 14px", color: BRAND.textMuted, cursor: "pointer", fontSize: "0.8rem", fontFamily: "'DM Sans', sans-serif", transition: "all 0.2s" }}
                   onMouseEnter={(e) => { e.target.style.borderColor = BRAND.accent; e.target.style.color = BRAND.accent }}
                   onMouseLeave={(e) => { e.target.style.borderColor = BRAND.border; e.target.style.color = BRAND.textMuted }}>
